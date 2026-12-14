@@ -1,0 +1,24 @@
+# Dependencies & build
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# Environment & secrets (security-audit 1.2)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+
+# Logs & editor
+*.log
+npm-debug.log*
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Reference Documents
+Reference/
