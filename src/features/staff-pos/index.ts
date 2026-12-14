@@ -1,2 +1,2 @@
-// Staff POS vertical slice (Kitchen/Barista display, Server, Manager order & table flows)
+// Barista/Kitchen, Server & Manager POS slice (Steps 6 & 7)
 export {};

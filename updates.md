@@ -1,37 +1,28 @@
-# The Brew Room Cafe POS — Progress Log (`updates.md`)
+# CafeOS Build Progress Log
 
-## Step 1 — Project Setup, Design Tokens & Vertical-Slice Structure
-**Status:** Completed
+## Step 1 — Foundation & Theme Tokens (2026-12-14)
+- **Files touched:**
+  - Removed previous prototype files under `src/features/customer-menu/`.
+  - Updated `package.json` (`name: "cafeos"`) and `index.html` (`CafeOS — Cafe Storefront & POS`, `Fraunces` + `Inter` fonts).
+  - Configured exact Tailwind CSS v4 `@theme` tokens, base styles, `.cafe-card`, `.cafe-primary`, `.price`, and `prefers-reduced-motion` rules in `src/index.css` (without any external screenshot layout classes).
+  - Set up vertical-slice folders (`src/app/`, `src/features/customer-menu/`, `src/features/ordering/`, `src/features/staff-pos/`, `src/features/admin/`, `src/shared/types/pos.ts`, `src/shared/utils/currency.ts`).
+  - Added placeholder routes in `src/app/routes.tsx` (`/`, `/kitchen`, `/manager`, `/admin`, `/platform`) and wired `src/app/App.tsx`.
+- **What works:**
+  - `npm run typecheck` (`tsc --noEmit`) passes with 0 errors.
+  - `npm run build` (`tsc -b && vite build`) passes cleanly (`dist/index.html`, `dist/assets/*.css`, `dist/assets/*.js`).
+- **Next step:**
+  - Step 2: Build the original Custom Cafe Storefront & QR Cart Shell (mocked) using the CafeOS design tokens.
 
-### Files Touched
-- `package.json`, `package-lock.json`, `tsconfig.json`, `tsconfig.app.json`, `tsconfig.node.json`, `vite.config.ts`, `index.html`, `.gitignore`
-- `src/index.css` — Configured Tailwind CSS v4 `@theme` tokens (brand, neutral, semantic, radius, shadow), `:root` scrim, `@layer base` (radial champagne canvas, `Fraunces` headings, focus ring), `@layer components` (`.cafe-card`, `.cafe-primary`, `.hero-scrim`, `.photo-scrim`, `.price`, `.display-hero`), and `prefers-reduced-motion` support from `Reference/Design.md`.
-- `src/app/App.tsx`, `src/app/routes.tsx`, `src/main.tsx`, `src/vite-env.d.ts` — Minimal React Router shell and Vite client types.
-- `src/shared/types/pos.ts`, `src/shared/utils/currency.ts` — Core POS domain types (paise-based money, order/bill states) and `Intl.NumberFormat('en-IN')` INR formatter.
-- `src/features/customer-menu/CustomerMenuPlaceholder.tsx`, `src/features/ordering/index.ts`, `src/features/staff-pos/index.ts`, `src/features/admin/index.ts` — Vertical-slice folder structure.
-
-### What Works
-- `npm run build` (`tsc -b && vite build`) compiles cleanly with zero TypeScript or Vite errors.
-- Tailwind CSS v4 design tokens, `Fraunces` + `Inter` fonts, and INR `tabular-nums` currency formatting are wired and ready.
-- Git repository initialized with `.gitignore` protecting `.env*`, key files, `node_modules`, and `dist`.
-
-### What's Next
-- **Step 2:** Customer-facing landing, vibe/menu/cart shell (mocked state first) matching `Reference/Design.md` and the **The Brew Room** reference image.
-
-## Step 2 — Customer-Facing Landing, Vibe/Menu & Sticky Cart Shell (Mocked State)
-**Status:** Completed
-
-### Files Touched
-- `src/shared/types/pos.ts` — Extended with vibe, discovery, dietary, split-bill, and mock receipt types.
-- `src/features/customer-menu/data/mockMenu.ts` — Mocked 8 categories, 6 "Choose Your Vibe" cards, 2 hero featured drinks, 11 menu items (with integer-paise pricing and modifier groups), tables, and initial 3-item cart.
-- `src/features/customer-menu/hooks/useCartState.ts` — Cart state hook (dine-in/takeaway, table selector, guest nickname only, group order toggle, bounded quantities, 5% illustrative tax in paise, mock `placed` order state).
-- `src/features/customer-menu/components/Header.tsx`, `HeroSection.tsx`, `VibeSection.tsx`, `MenuSection.tsx` — Customer-facing landing, vibe cards, discovery rail, 8-category pills, search/dietary filters, and product grid.
-- `src/features/customer-menu/components/CustomizationModal.tsx`, `SplitBillModal.tsx`, `CartRail.tsx` — Modifier modal (zero preselected paid extras), equal/by-item split-bill modal with deterministic paise rounding, and sticky cart rail / responsive drawer with UPI & Cash at café options.
-- `src/features/customer-menu/CustomerMenuPage.tsx`, `src/app/routes.tsx` — Page composition and `/` route wiring.
-
-### What Works
-- `npm run build` (`tsc -b && vite build`) compiles cleanly with zero TypeScript or Vite errors.
-- Full customer-facing discovery, vibe filtering, 8-category menu filtering, item customization, group order toggle, deterministic split-bill math, and cart checkout shell work with mocked state and `Reference/Design.md` tokens.
-
-### What's Next
-- **Step 3:** Supabase schema, migrations, RLS policies, and two-cafe isolation test.
+## Step 2 — Custom Cafe Storefront & QR Cart Shell (2026-12-14)
+- **Files touched:**
+  - `src/features/customer-menu/data/mockCafeData.ts`: Added mocked cafe, tables, categories, and 8 menu items (integer paise, dietary tags, modifiers, and out-of-stock state).
+  - `src/features/ordering/utils/splitBill.ts`: Added integer-paise `splitEqually`, `splitByItems`, and `validateCustomSplit` with deterministic 1-paise remainder allocation.
+  - `src/features/ordering/hooks/useGuestOrderState.ts`: Added nickname-only guest session, bounded cart state, order placement (`placed` for first order, `accepted` for subsequent orders on the same bill), pre-`preparing` cancellation, and mock status progression.
+  - `src/features/ordering/components/{NicknameSheet,OrderPanel,SplitBillModal}.tsx` & `src/features/ordering/index.ts`: Built guest onboarding, desktop/mobile order & bill tracker panel, and interactive Equal / By-Item / Custom split-bill modal.
+  - `src/features/customer-menu/components/{StorefrontHeader,CafeIntroBanner,MenuFilters,MenuCard,ModifierModal}.tsx`, `CustomerMenuPage.tsx`, & `src/features/customer-menu/index.ts`: Built original responsive storefront layout using `Design.md` tokens, sticky desktop cart rail, and mobile bottom cart bar + drawer.
+  - `src/app/routes.tsx`: Wired `/` to `CustomerMenuPage`.
+- **What works:**
+  - `npm run typecheck` (`tsc --noEmit`) passes with 0 errors.
+  - `npm run build` (`tsc -b && vite build`) passes cleanly (`dist/index.html`, `dist/assets/*.css`, `dist/assets/*.js`).
+- **Next step:**
+  - Step 3: Multi-Tenant Supabase Schema, RLS & Two-Cafe Isolation Test.

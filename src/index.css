@@ -3,12 +3,14 @@
 @theme {
   --font-sans: "Inter", system-ui, sans-serif;
   --font-display: "Fraunces", Georgia, serif;
+
   --color-primary: #861B23;
   --color-primary-start: #A52B32;
   --color-primary-end: #701018;
   --color-primary-hover: #701018;
   --color-primary-soft: #F5E2DD;
   --color-primary-border: #DDB5AD;
+
   --color-espresso: #321D17;
   --color-espresso-soft: #EEE3D7;
   --color-matcha: #59643A;
@@ -16,19 +18,23 @@
   --color-matcha-soft: #E9EDDF;
   --color-champagne: #E8D6B9;
   --color-amber-accent: #A35E19;
+
   --color-canvas: #F7F0E5;
   --color-surface: #FFFBF4;
   --color-surface-subtle: #F4EBDD;
   --color-surface-muted: #EDE3D6;
   --color-surface-dark: #291B16;
+
   --color-ink-primary: #2D1B17;
   --color-ink-secondary: #5E4C42;
   --color-ink-muted: #75665A;
   --color-ink-inverse: #FFFFFF;
+
   --color-border-subtle: #E5D9C9;
   --color-border-default: #CBBBA7;
   --color-control-border: #94816F;
   --color-focus: #861B23;
+
   --color-success: #20663B;
   --color-success-soft: #EAF6EE;
   --color-warning: #8A500D;
@@ -41,6 +47,7 @@
   --color-danger-soft: #FDECEC;
   --color-occupied: #704522;
   --color-occupied-soft: #F2E5D7;
+
   --radius-card: 16px;
   --radius-panel: 20px;
   --radius-control: 12px;
@@ -55,12 +62,10 @@
 @layer base {
   body {
     @apply bg-canvas text-ink-primary font-sans antialiased;
-    background-image:
-      radial-gradient(ellipse at 12% 0%, #fffaf0 0%, transparent 55%),
-      radial-gradient(ellipse at 95% 75%, #eadbc5 0%, transparent 50%);
+    background-image: radial-gradient(ellipse at 12% 0%, #fffaf0 0%, transparent 55%),
+                      radial-gradient(ellipse at 95% 75%, #eadbc5 0%, transparent 50%);
   }
-  h1,
-  h2 {
+  h1, h2 {
     @apply font-display text-espresso;
   }
   :focus-visible {
@@ -85,27 +90,14 @@
     @apply bg-surface-muted text-ink-muted cursor-not-allowed;
     background-image: none;
   }
-  .hero-scrim {
-    background: linear-gradient(90deg, rgb(41 27 22 / 0.94), rgb(41 27 22 / 0.72) 38%, transparent 85%);
-  }
-  .photo-scrim {
-    background: linear-gradient(0deg, rgb(41 27 22 / 0.92), rgb(41 27 22 / 0.65) 45%, transparent 85%);
-  }
   .price {
     font-variant-numeric: tabular-nums;
     font-weight: 700;
   }
-  .display-hero {
-    font-size: clamp(2.5rem, 4vw, 4.75rem);
-    line-height: 1.02;
-    letter-spacing: -0.035em;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  *, *::before, *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;

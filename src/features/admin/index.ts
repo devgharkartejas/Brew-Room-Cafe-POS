@@ -1,2 +1,2 @@
-// Cafe Admin vertical slice (menu/modifier editor, tables/QR, day close, audit logs)
+// Cafe Admin & SaaS Platform Owner slice (Steps 4 & 8)
 export {};

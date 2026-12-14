@@ -1,213 +1,247 @@
 import { useMemo, useState } from 'react';
-import { CartRail } from '@/features/customer-menu/components/CartRail';
-import { CustomizationModal } from '@/features/customer-menu/components/CustomizationModal';
+import { ShoppingBag, X } from 'lucide-react';
+import { CafeIntroBanner } from '@/features/customer-menu/components/CafeIntroBanner';
+import { MenuCard } from '@/features/customer-menu/components/MenuCard';
+import { MenuFilters } from '@/features/customer-menu/components/MenuFilters';
+import { ModifierModal } from '@/features/customer-menu/components/ModifierModal';
+import { StorefrontHeader } from '@/features/customer-menu/components/StorefrontHeader';
+import { MOCK_CATEGORIES, MOCK_MENU_ITEMS } from '@/features/customer-menu/data/mockCafeData';
 import {
-  Header,
-  type NavSectionId,
-} from '@/features/customer-menu/components/Header';
-import { HeroSection } from '@/features/customer-menu/components/HeroSection';
-import { MenuSection } from '@/features/customer-menu/components/MenuSection';
-import { SplitBillModal } from '@/features/customer-menu/components/SplitBillModal';
-import { VibeSection } from '@/features/customer-menu/components/VibeSection';
-import { MOCK_MENU_ITEMS } from '@/features/customer-menu/data/mockMenu';
-import { useCartState } from '@/features/customer-menu/hooks/useCartState';
-import type {
-  DietFilter,
-  DiscoveryFilter,
-  MenuItem,
-  VibeId,
-} from '@/shared/types/pos';
+  NicknameSheet,
+  OrderPanel,
+  SplitBillModal,
+  useGuestOrderState,
+} from '@/features/ordering';
+import type { DietTag, MenuItem } from '@/shared/types/pos';
+import { formatINR } from '@/shared/utils/currency';
 
 export function CustomerMenuPage() {
-  const cart = useCartState();
-  const [activeSection, setActiveSection] = useState<NavSectionId>('discover');
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [discoveryFilter, setDiscoveryFilter] =
-    useState<DiscoveryFilter>('recommended');
+  const {
+    cafe,
+    tables,
+    session,
+    activeTable,
+    hasConfirmedSession,
+    setGuestSession,
+    cart,
+    cartItemCount,
+    cartSubtotalPaise,
+    cartTaxPaise,
+    cartTotalPaise,
+    addToCart,
+    updateCartQuantity,
+    removeFromCart,
+    orders,
+    activeOrders,
+    billSubtotalPaise,
+    billTaxPaise,
+    billTotalPaise,
+    placeOrder,
+    cancelOrder,
+    advanceMockOrderStatus,
+  } = useGuestOrderState();
+
+  const [selectedCategoryId, setSelectedCategoryId] = useState('all');
+  const [selectedDiet, setSelectedDiet] = useState<DietTag | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [dietFilter, setDietFilter] = useState<DietFilter>('all');
-  const [activeVibe, setActiveVibe] = useState<VibeId | null>(null);
   const [customizingItem, setCustomizingItem] = useState<MenuItem | null>(null);
-  const [isSplitOpen, setIsSplitOpen] = useState(false);
-  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [isNicknameOpen, setIsNicknameOpen] = useState(false);
+  const [isMobileOrderOpen, setIsMobileOrderOpen] = useState(false);
+  const [isSplitBillOpen, setIsSplitBillOpen] = useState(false);
 
   const filteredItems = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
-
     return MOCK_MENU_ITEMS.filter((item) => {
-      if (selectedCategory !== 'all' && item.categoryId !== selectedCategory) {
-        return false;
-      }
-
-      if (selectedCategory === 'all' && !activeVibe && !query) {
-        if (discoveryFilter === 'recommended' && !item.isRecommended) return false;
-        if (discoveryFilter === 'bestsellers' && !item.isBestseller) return false;
-        if (discoveryFilter === 'new_arrivals' && !item.isNewArrival) return false;
-        if (discoveryFilter === 'seasonal' && !item.isSeasonal) return false;
-        if (discoveryFilter === 'under_299' && item.pricePaise > 29900) return false;
-      }
-
-      if (activeVibe && (!item.vibeIds || !item.vibeIds.includes(activeVibe))) {
-        return false;
-      }
-
-      if (dietFilter !== 'all' && item.dietTag !== dietFilter) {
-        return false;
-      }
-
+      if (selectedCategoryId !== 'all' && item.categoryId !== selectedCategoryId) return false;
+      if (selectedDiet !== 'all' && item.dietTag !== selectedDiet) return false;
       if (query) {
-        const hay = `${item.name} ${item.description}`.toLowerCase();
-        if (!hay.includes(query)) return false;
+        const matchesName = item.name.toLowerCase().includes(query);
+        const matchesDesc = item.description.toLowerCase().includes(query);
+        if (!matchesName && !matchesDesc) return false;
       }
-
       return true;
     });
-  }, [selectedCategory, discoveryFilter, activeVibe, dietFilter, searchQuery]);
-
-  const scrollToId = (id: string, navId: NavSectionId) => {
-    setActiveSection(navId);
-    const el = document.getElementById(id);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  };
-
-  const handleSelectFeatured = (menuItemId: string) => {
-    const found = MOCK_MENU_ITEMS.find((m) => m.id === menuItemId);
-    if (!found) return;
-    if (found.modifiers.length > 0) {
-      setCustomizingItem(found);
-    } else {
-      cart.addItem(found);
-    }
-  };
-
-  const handleSelectVibe = (vibeId: VibeId | null) => {
-    setActiveVibe(vibeId);
-    if (vibeId) {
-      setSelectedCategory('all');
-      scrollToId('menu', 'menu');
-    }
-  };
-
-  const handleSelectDiscovery = (filter: DiscoveryFilter) => {
-    setDiscoveryFilter(filter);
-    setSelectedCategory('all');
-    setActiveVibe(null);
-  };
-
-  const handleResetFilters = () => {
-    setSelectedCategory('all');
-    setDiscoveryFilter('recommended');
-    setSearchQuery('');
-    setDietFilter('all');
-    setActiveVibe(null);
-  };
+  }, [searchQuery, selectedCategoryId, selectedDiet]);
 
   return (
-    <div className="min-h-screen">
-      <Header
-        activeSection={activeSection}
-        cartCount={cart.itemCount}
-        customerNickname={cart.customerNickname}
-        onNavigate={(section) => {
-          if (section === 'discover') scrollToId('discover', 'discover');
-          else if (section === 'menu') scrollToId('menu', 'menu');
-          else if (section === 'experiences') scrollToId('experiences', 'experiences');
-          else scrollToId('cafe-footer', section);
-        }}
-        onToggleCart={() => setIsDrawerOpen((prev) => !prev)}
-        onOrderNow={() => scrollToId('menu', 'menu')}
+    <div className="min-h-screen pb-24 lg:pb-12">
+      <StorefrontHeader
+        cafe={cafe}
+        session={session}
+        activeTable={activeTable}
+        cartItemCount={cartItemCount}
+        cartTotalPaise={cartTotalPaise}
+        billTotalPaise={billTotalPaise}
+        onOpenNicknameSheet={() => setIsNicknameOpen(true)}
+        onOpenMobileOrderSheet={() => setIsMobileOrderOpen(true)}
+        onOpenSplitBill={() => setIsSplitBillOpen(true)}
       />
 
-      <div className="mx-auto flex max-w-[1920px] items-start">
-        <main className="min-w-0 flex-1 space-y-10 px-4 py-6 pb-24 sm:px-6 lg:px-8 md:pb-10">
-          <HeroSection
-            onExploreMenu={() => scrollToId('menu', 'menu')}
-            onFindSpot={() => scrollToId('experiences', 'experiences')}
-            onSelectFeatured={handleSelectFeatured}
-          />
-
-          <VibeSection
-            activeVibe={activeVibe}
-            onSelectVibe={handleSelectVibe}
-          />
-
-          <MenuSection
-            items={filteredItems}
-            selectedCategory={selectedCategory}
-            onSelectCategory={setSelectedCategory}
-            discoveryFilter={discoveryFilter}
-            onSelectDiscovery={handleSelectDiscovery}
-            searchQuery={searchQuery}
-            onSearchChange={setSearchQuery}
-            dietFilter={dietFilter}
-            onDietFilterChange={setDietFilter}
-            activeVibe={activeVibe}
-            onResetFilters={handleResetFilters}
-            onQuickAdd={(item) => cart.addItem(item)}
-            onOpenCustomize={(item) => setCustomizingItem(item)}
-          />
-
-          <footer
-            id="cafe-footer"
-            className="cafe-card flex flex-col justify-between gap-4 p-6 text-xs text-ink-secondary sm:flex-row sm:items-center"
-          >
-            <div>
-              <p className="font-display text-base font-bold text-espresso">
-                The Brew Room — Café &amp; Kitchen
-              </p>
-              <p className="mt-1">
-                QR Table Ordering • No login required • Pay via UPI QR or Cash at café
-              </p>
-            </div>
-            <p className="text-ink-muted">
-              Sample menu &amp; prices shown in INR (5% illustrative GST).
-            </p>
-          </footer>
-        </main>
-
-        <CartRail
-          items={cart.items}
-          itemCount={cart.itemCount}
-          orderType={cart.orderType}
-          onOrderTypeChange={cart.setOrderType}
-          tableId={cart.tableId}
-          onTableChange={cart.setTableId}
-          customerNickname={cart.customerNickname}
-          onNicknameChange={cart.updateNickname}
-          isGroupOrder={cart.isGroupOrder}
-          onGroupOrderToggle={cart.setIsGroupOrder}
-          paymentMethod={cart.paymentMethod}
-          onPaymentMethodChange={cart.setPaymentMethod}
-          subtotalPaise={cart.subtotalPaise}
-          taxPaise={cart.taxPaise}
-          totalPaise={cart.totalPaise}
-          onUpdateQuantity={cart.updateQuantity}
-          onRemoveItem={cart.removeItem}
-          onOpenSplitBill={() => setIsSplitOpen(true)}
-          onPlaceOrder={cart.placeMockOrder}
-          lastReceipt={cart.lastReceipt}
-          onDismissReceipt={cart.dismissReceipt}
-          isDrawerOpen={isDrawerOpen}
-          onCloseDrawer={() => setIsDrawerOpen(false)}
-          onOpenDrawer={() => setIsDrawerOpen(true)}
+      <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+        <CafeIntroBanner
+          cafe={cafe}
+          session={session}
+          activeTable={activeTable}
+          hasConfirmedSession={hasConfirmedSession}
+          onOpenNicknameSheet={() => setIsNicknameOpen(true)}
         />
-      </div>
 
-      <CustomizationModal
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
+          <section id="menu-grid" className="space-y-5">
+            <MenuFilters
+              categories={MOCK_CATEGORIES}
+              selectedCategoryId={selectedCategoryId}
+              selectedDiet={selectedDiet}
+              searchQuery={searchQuery}
+              onSelectCategory={setSelectedCategoryId}
+              onSelectDiet={setSelectedDiet}
+              onSearchChange={setSearchQuery}
+            />
+
+            {filteredItems.length === 0 ? (
+              <div className="cafe-card p-10 text-center">
+                <p className="font-display text-lg font-bold text-espresso">
+                  No menu items match your filters
+                </p>
+                <p className="mt-1 text-sm text-ink-secondary">
+                  Try clearing your search or switching dietary tags.
+                </p>
+              </div>
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2">
+                {filteredItems.map((item) => (
+                  <MenuCard
+                    key={item.id}
+                    item={item}
+                    onQuickAdd={(selected) => addToCart(selected, [], 1, '')}
+                    onCustomize={(selected) => setCustomizingItem(selected)}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
+
+          <div className="hidden lg:sticky lg:top-24 lg:block">
+            <OrderPanel
+              session={session}
+              activeTable={activeTable}
+              cart={cart}
+              cartSubtotalPaise={cartSubtotalPaise}
+              cartTaxPaise={cartTaxPaise}
+              cartTotalPaise={cartTotalPaise}
+              orders={orders}
+              billSubtotalPaise={billSubtotalPaise}
+              billTaxPaise={billTaxPaise}
+              billTotalPaise={billTotalPaise}
+              isGstEnabled={cafe.isGstEnabled}
+              taxRate={cafe.taxRate}
+              onUpdateCartQuantity={updateCartQuantity}
+              onRemoveFromCart={removeFromCart}
+              onPlaceOrder={placeOrder}
+              onCancelOrder={cancelOrder}
+              onAdvanceMockStatus={advanceMockOrderStatus}
+              onOpenSplitBill={() => setIsSplitBillOpen(true)}
+              onOpenNicknameSheet={() => setIsNicknameOpen(true)}
+            />
+          </div>
+        </div>
+      </main>
+
+      {(cartItemCount > 0 || orders.length > 0) && (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border-subtle bg-surface/95 px-4 py-3 backdrop-blur-sm lg:hidden">
+          <button
+            type="button"
+            onClick={() => setIsMobileOrderOpen(true)}
+            className="cafe-primary w-full justify-between"
+          >
+            <span className="inline-flex items-center gap-2">
+              <ShoppingBag className="h-4 w-4" strokeWidth={1.75} />
+              <span>
+                {cartItemCount > 0
+                  ? `${cartItemCount} item${cartItemCount > 1 ? 's' : ''} in cart`
+                  : `Open Bill #${session.billNumber}`}
+              </span>
+            </span>
+            <span className="price">
+              {formatINR(cartItemCount > 0 ? cartTotalPaise : billTotalPaise)}
+            </span>
+          </button>
+        </div>
+      )}
+
+      {isMobileOrderOpen && (
+        <div
+          className="fixed inset-0 z-40 flex flex-col justify-end lg:hidden"
+          style={{ backgroundColor: 'var(--color-scrim)' }}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mobile order and bill drawer"
+        >
+          <div className="max-h-[90vh] overflow-y-auto rounded-t-[20px] bg-canvas p-4">
+            <div className="mb-3 flex items-center justify-between">
+              <p className="font-display text-lg font-bold text-espresso">Your Order &amp; Bill</p>
+              <button
+                type="button"
+                onClick={() => setIsMobileOrderOpen(false)}
+                aria-label="Close order drawer"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-control border border-border-subtle bg-surface text-ink-secondary"
+              >
+                <X className="h-5 w-5" strokeWidth={1.75} />
+              </button>
+            </div>
+
+            <OrderPanel
+              session={session}
+              activeTable={activeTable}
+              cart={cart}
+              cartSubtotalPaise={cartSubtotalPaise}
+              cartTaxPaise={cartTaxPaise}
+              cartTotalPaise={cartTotalPaise}
+              orders={orders}
+              billSubtotalPaise={billSubtotalPaise}
+              billTaxPaise={billTaxPaise}
+              billTotalPaise={billTotalPaise}
+              isGstEnabled={cafe.isGstEnabled}
+              taxRate={cafe.taxRate}
+              onUpdateCartQuantity={updateCartQuantity}
+              onRemoveFromCart={removeFromCart}
+              onPlaceOrder={placeOrder}
+              onCancelOrder={cancelOrder}
+              onAdvanceMockStatus={advanceMockOrderStatus}
+              onOpenSplitBill={() => {
+                setIsMobileOrderOpen(false);
+                setIsSplitBillOpen(true);
+              }}
+              onOpenNicknameSheet={() => {
+                setIsMobileOrderOpen(false);
+                setIsNicknameOpen(true);
+              }}
+            />
+          </div>
+        </div>
+      )}
+
+      <ModifierModal
         item={customizingItem}
         onClose={() => setCustomizingItem(null)}
-        onConfirm={(item, modIds, summary, unitPaise, qty, notes) => {
-          cart.addItem(item, modIds, summary, unitPaise, qty, notes);
-        }}
+        onConfirm={addToCart}
+      />
+
+      <NicknameSheet
+        isOpen={isNicknameOpen}
+        initialNickname={session.nickname}
+        initialOrderType={session.orderType}
+        initialTableId={session.tableId}
+        tables={tables}
+        onClose={() => setIsNicknameOpen(false)}
+        onConfirm={setGuestSession}
       />
 
       <SplitBillModal
-        isOpen={isSplitOpen}
-        items={cart.items}
-        totalPaise={cart.totalPaise}
-        onClose={() => setIsSplitOpen(false)}
+        isOpen={isSplitBillOpen}
+        billTotalPaise={billTotalPaise}
+        activeOrders={activeOrders}
+        onClose={() => setIsSplitBillOpen(false)}
       />
     </div>
   );
