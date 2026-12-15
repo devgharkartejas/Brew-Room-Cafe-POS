@@ -92,7 +92,7 @@ export function ModifierModal({ item, onClose, onConfirm }: ModifierModalProps) 
       aria-modal="true"
       aria-labelledby="modifier-modal-title"
     >
-      <div className="cafe-card flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-t-[20px] rounded-b-none sm:rounded-panel">
+      <div className="cafe-card flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-t-[24px] rounded-b-none sm:rounded-panel">
         <div className="flex items-start justify-between gap-4 border-b border-border-subtle px-6 py-4">
           <div>
             <h2 id="modifier-modal-title" className="text-xl font-bold text-espresso">
@@ -104,7 +104,7 @@ export function ModifierModal({ item, onClose, onConfirm }: ModifierModalProps) 
             type="button"
             onClick={onClose}
             aria-label="Close customization modal"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-control border border-border-subtle text-ink-secondary hover:bg-surface-subtle"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border-subtle text-ink-secondary hover:bg-surface-subtle"
           >
             <X className="h-5 w-5" strokeWidth={1.75} />
           </button>
@@ -158,7 +158,7 @@ export function ModifierModal({ item, onClose, onConfirm }: ModifierModalProps) 
             <input
               id="item-note"
               type="text"
-              maxLength={140}
+              maxLength={120}
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="e.g. Extra hot, less ice, no cinnamon"
@@ -168,12 +168,12 @@ export function ModifierModal({ item, onClose, onConfirm }: ModifierModalProps) 
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle bg-surface-subtle px-6 py-4">
-          <div className="inline-flex items-center gap-1 rounded-control border border-border-default bg-surface p-0.5">
+          <div className="inline-flex items-center gap-1 rounded-full border border-border-default bg-surface p-0.5">
             <button
               type="button"
               onClick={() => setQuantity((q) => Math.max(1, q - 1))}
               aria-label="Decrease item quantity"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-ink-primary hover:bg-surface-subtle"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full text-ink-primary hover:bg-surface-subtle"
             >
               <Minus className="h-4 w-4" strokeWidth={1.75} />
             </button>
@@ -182,7 +182,7 @@ export function ModifierModal({ item, onClose, onConfirm }: ModifierModalProps) 
               type="button"
               onClick={() => setQuantity((q) => Math.min(20, q + 1))}
               aria-label="Increase item quantity"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-ink-primary hover:bg-surface-subtle"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full text-ink-primary hover:bg-surface-subtle"
             >
               <Plus className="h-4 w-4" strokeWidth={1.75} />
             </button>

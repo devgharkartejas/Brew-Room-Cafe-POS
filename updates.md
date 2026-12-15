@@ -26,3 +26,16 @@
   - `npm run build` (`tsc -b && vite build`) passes cleanly (`dist/index.html`, `dist/assets/*.css`, `dist/assets/*.js`).
 - **Next step:**
   - Step 3: Multi-Tenant Supabase Schema, RLS & Two-Cafe Isolation Test.
+
+## Step 2 (Updated) — Matcha & Cream Customer Storefront & QR Ordering UI (2026-12-15)
+- **Files touched:**
+  - `src/index.css`: Updated to the exact Matcha & Cream `@theme` tokens (`#222B14` botanical hero, `#F7F3EA` oat-cream canvas, `#FFFDF9` cards, `#3F5219` matcha olive primary, `#C88A2B` amber bestseller accent).
+  - `src/features/customer-menu/data/mockCafeData.ts`: Updated `The Brew Room` cafe data, `Table 07` (`2–4 Guests`), 7 icon categories, 4 mood cards, and 9 menu items with `isBestseller`, `moodTags`, dietary tags, modifiers, and out-of-stock state.
+  - `src/features/ordering/hooks/useGuestOrderState.ts`: Added `guestCountLabel`, `isGroupOrder` toggle, `favoriteIds`, `instructionScope` (`item` | `order`), `orderInstructions` (`<=120` chars), and `callWaiter` state alongside integer-paise math and pre-`preparing` cancellation.
+  - `src/features/customer-menu/components/{BotanicalHeroHeader,CategoryFilterStrip,MenuCard,ExploreMoodSection,ModifierModal}.tsx` & `CustomerMenuPage.tsx`: Built dark botanical hero with curved SVG wave, glass `Table 07 | 2–4 Guests` & `Call Waiter` pills, icon category strip, search & dietary chips, `Brewed Favorites` carousel grid, and `Explore by Mood` cards.
+  - `src/features/ordering/components/{OrderPanel,NicknameSheet,SplitBillModal}.tsx`: Built floating `Your Order` right rail (and mobile sticky bottom bar + drawer) with `48px` thumbnails, `- 1 +` stepper, `⋮` actions, collapsible `Instructions` accordion (`0/120`), `Group Order` / `Split Bill` pills, and `My Order` status tracker.
+- **What works:**
+  - `npm run typecheck` (`tsc --noEmit`) passes with 0 errors.
+  - `npm run build` (`tsc -b && vite build`) passes cleanly (`dist/index.html`, `dist/assets/index-GwiNSEjm.css`, `dist/assets/index-DXJZ663V.js`).
+- **Next step:**
+  - Step 3: Multi-Tenant Supabase Schema, RLS & Two-Cafe Isolation Test.

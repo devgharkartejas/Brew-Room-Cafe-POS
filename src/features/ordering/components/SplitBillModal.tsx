@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { CheckCircle2, Split, Users, X } from 'lucide-react';
-import type { PlacedOrder } from '@/features/ordering/hooks/useGuestOrderState';
+import type { CartItem, PlacedOrder } from '@/features/ordering/hooks/useGuestOrderState';
 import {
   splitByItems,
   splitEqually,
@@ -11,7 +11,9 @@ import { formatINR } from '@/shared/utils/currency';
 interface SplitBillModalProps {
   isOpen: boolean;
   billTotalPaise: number;
+  cartTotalPaise: number;
   activeOrders: PlacedOrder[];
+  cart: CartItem[];
   onClose: () => void;
 }
 
@@ -20,26 +22,34 @@ type SplitMode = 'equal' | 'items' | 'custom';
 export function SplitBillModal({
   isOpen,
   billTotalPaise,
+  cartTotalPaise,
   activeOrders,
+  cart,
   onClose,
 }: SplitBillModalProps) {
+  const effectiveTotalPaise = billTotalPaise > 0 ? billTotalPaise : cartTotalPaise;
   const [mode, setMode] = useState<SplitMode>('equal');
   const [peopleCount, setPeopleCount] = useState(2);
   const [paidShareIds, setPaidShareIds] = useState<string[]>([]);
   const [itemAssignments, setItemAssignments] = useState<Record<string, number>>({});
   const [customRupees, setCustomRupees] = useState<string[]>(['', '']);
 
-  const flatItems = useMemo(
-    () =>
-      activeOrders.flatMap((order) =>
+  const flatItems = useMemo(() => {
+    if (activeOrders.length > 0) {
+      return activeOrders.flatMap((order) =>
         order.items.map((line) => ({
           id: line.id,
           name: `${line.quantity}× ${line.name}`,
           lineSubtotalPaise: line.lineTotalPaise,
         }))
-      ),
-    [activeOrders]
-  );
+      );
+    }
+    return cart.map((entry) => ({
+      id: entry.cartItemId,
+      name: `${entry.quantity}× ${entry.menuItem.name}`,
+      lineSubtotalPaise: entry.unitTotalPaise * entry.quantity,
+    }));
+  }, [activeOrders, cart]);
 
   const guestLabels = useMemo(
     () => Array.from({ length: peopleCount }, (_, idx) => `Guest ${idx + 1}`),
@@ -47,13 +57,13 @@ export function SplitBillModal({
   );
 
   const equalShares = useMemo(
-    () => splitEqually(billTotalPaise, peopleCount, guestLabels),
-    [billTotalPaise, peopleCount, guestLabels]
+    () => splitEqually(effectiveTotalPaise, peopleCount, guestLabels),
+    [effectiveTotalPaise, peopleCount, guestLabels]
   );
 
   const itemShares = useMemo(
-    () => splitByItems(flatItems, itemAssignments, billTotalPaise, guestLabels),
-    [flatItems, itemAssignments, billTotalPaise, guestLabels]
+    () => splitByItems(flatItems, itemAssignments, effectiveTotalPaise, guestLabels),
+    [flatItems, itemAssignments, effectiveTotalPaise, guestLabels]
   );
 
   const customShares = useMemo(
@@ -67,8 +77,8 @@ export function SplitBillModal({
   );
 
   const customValidation = useMemo(
-    () => validateCustomSplit(billTotalPaise, customShares),
-    [billTotalPaise, customShares]
+    () => validateCustomSplit(effectiveTotalPaise, customShares),
+    [effectiveTotalPaise, customShares]
   );
 
   if (!isOpen) return null;
@@ -94,7 +104,7 @@ export function SplitBillModal({
   const settledPaise = displayedShares
     .filter((share) => paidShareIds.includes(share.id))
     .reduce((sum, share) => sum + share.amountPaise, 0);
-  const remainingPaise = Math.max(0, billTotalPaise - settledPaise);
+  const remainingPaise = Math.max(0, effectiveTotalPaise - settledPaise);
 
   return (
     <div
@@ -105,10 +115,10 @@ export function SplitBillModal({
       aria-modal="true"
       aria-labelledby="split-bill-title"
     >
-      <div className="cafe-card flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-t-[20px] rounded-b-none sm:rounded-panel">
+      <div className="cafe-card flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-t-[24px] rounded-b-none sm:rounded-panel">
         <div className="flex items-center justify-between border-b border-border-subtle px-6 py-4">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-control bg-matcha-soft text-matcha">
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-soft text-primary">
               <Split className="h-5 w-5" strokeWidth={1.75} />
             </div>
             <div>
@@ -116,7 +126,8 @@ export function SplitBillModal({
                 Group &amp; Split Bill
               </h2>
               <p className="text-xs text-ink-secondary">
-                Grand Total: <span className="price text-espresso">{formatINR(billTotalPaise)}</span>
+                {billTotalPaise > 0 ? 'Bill Total:' : 'Cart Estimate:'}{' '}
+                <span className="price text-espresso">{formatINR(effectiveTotalPaise)}</span>
               </p>
             </div>
           </div>
@@ -124,7 +135,7 @@ export function SplitBillModal({
             type="button"
             onClick={onClose}
             aria-label="Close split bill modal"
-            className="inline-flex h-11 w-11 items-center justify-center rounded-control border border-border-subtle text-ink-secondary hover:bg-surface-subtle"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-border-subtle text-ink-secondary hover:bg-surface-subtle"
           >
             <X className="h-5 w-5" strokeWidth={1.75} />
           </button>
@@ -134,7 +145,7 @@ export function SplitBillModal({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-sm font-semibold text-espresso">
               <Users className="h-4 w-4 text-matcha" strokeWidth={1.75} />
-              <span>People</span>
+              <span>Guests</span>
             </div>
             <div className="inline-flex items-center gap-2">
               {[2, 3, 4, 5, 6].map((count) => (
@@ -142,7 +153,7 @@ export function SplitBillModal({
                   key={count}
                   type="button"
                   onClick={() => handlePeopleChange(count)}
-                  className={`h-10 w-10 rounded-control border text-sm font-semibold ${
+                  className={`h-10 w-10 rounded-full border text-sm font-semibold ${
                     peopleCount === count
                       ? 'border-primary-border bg-primary-soft text-primary'
                       : 'border-border-default bg-surface text-ink-secondary hover:bg-surface-subtle'
@@ -154,7 +165,7 @@ export function SplitBillModal({
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-2 rounded-control border border-border-subtle bg-surface-subtle p-1">
+          <div className="grid grid-cols-3 gap-2 rounded-full border border-border-subtle bg-surface-subtle p-1">
             {(
               [
                 { id: 'equal', label: 'Equal' },
@@ -166,7 +177,7 @@ export function SplitBillModal({
                 key={tab.id}
                 type="button"
                 onClick={() => setMode(tab.id)}
-                className={`min-h-10 rounded-lg text-xs font-semibold transition-colors ${
+                className={`min-h-10 rounded-full text-xs font-semibold transition-colors ${
                   mode === tab.id
                     ? 'bg-primary text-white'
                     : 'text-ink-secondary hover:bg-surface'
@@ -240,7 +251,7 @@ export function SplitBillModal({
           )}
 
           <div className="space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
+            <p className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
               Per-Guest Share (tap to preview settled)
             </p>
             {displayedShares.map((share) => {
@@ -277,7 +288,7 @@ export function SplitBillModal({
           </div>
           <p className="mt-1 text-[11px] text-ink-muted">
             1-paise rounding differences are allocated deterministically so shares always match the
-            exact bill total.
+            exact grand total.
           </p>
         </div>
       </div>

@@ -1,5 +1,9 @@
 import { useCallback, useMemo, useState } from 'react';
-import { MOCK_CAFE, MOCK_TABLES } from '@/features/customer-menu/data/mockCafeData';
+import {
+  MOCK_CAFE,
+  MOCK_MENU_ITEMS,
+  MOCK_TABLES,
+} from '@/features/customer-menu/data/mockCafeData';
 import type { MenuItem, OrderStatus, OrderType } from '@/shared/types/pos';
 
 export interface SelectedModifier {
@@ -38,6 +42,7 @@ export interface PlacedOrder {
   subtotalPaise: number;
   taxPaise: number;
   totalPaise: number;
+  orderNote: string;
   placedAt: string;
 }
 
@@ -45,12 +50,16 @@ export interface GuestSession {
   nickname: string;
   orderType: OrderType;
   tableId: string | null;
+  guestCountLabel: string;
   billNumber: number;
   sessionToken: string;
+  isGroupOrder: boolean;
 }
 
+export type InstructionScope = 'item' | 'order';
+
 const MAX_NICKNAME_LENGTH = 24;
-const MAX_NOTE_LENGTH = 140;
+const MAX_NOTE_LENGTH = 120;
 const MAX_ITEM_QUANTITY = 20;
 
 const NEXT_MOCK_STATUS: Partial<Record<OrderStatus, OrderStatus>> = {
@@ -83,32 +92,128 @@ function computeTaxPaise(subtotalPaise: number): number {
   return Math.round(subtotalPaise * MOCK_CAFE.taxRate);
 }
 
+function buildInitialMockCart(): CartItem[] {
+  const hazelnut = MOCK_MENU_ITEMS.find((item) => item.id === 'item-hazelnut-mocha');
+  const burger = MOCK_MENU_ITEMS.find((item) => item.id === 'item-signature-burger');
+  const fries = MOCK_MENU_ITEMS.find((item) => item.id === 'item-truffle-fries');
+
+  const initial: CartItem[] = [];
+  if (hazelnut) {
+    initial.push({
+      cartItemId: `${hazelnut.id}::mod-hml-size:opt-hml-reg-hot::`,
+      menuItem: hazelnut,
+      selectedModifiers: [
+        {
+          groupId: 'mod-hml-size',
+          groupName: 'Size & Temp',
+          optionId: 'opt-hml-reg-hot',
+          optionLabel: 'Regular · Hot',
+          priceDeltaPaise: 0,
+        },
+      ],
+      quantity: 1,
+      note: '',
+      unitTotalPaise: hazelnut.pricePaise,
+    });
+  }
+  if (burger) {
+    initial.push({
+      cartItemId: `${burger.id}::mod-sb-style:opt-sb-classic::`,
+      menuItem: burger,
+      selectedModifiers: [
+        {
+          groupId: 'mod-sb-style',
+          groupName: 'Preparation',
+          optionId: 'opt-sb-classic',
+          optionLabel: 'Classic',
+          priceDeltaPaise: 0,
+        },
+      ],
+      quantity: 1,
+      note: '',
+      unitTotalPaise: burger.pricePaise,
+    });
+  }
+  if (fries) {
+    initial.push({
+      cartItemId: `${fries.id}::mod-tf-style:opt-tf-cheese::`,
+      menuItem: fries,
+      selectedModifiers: [
+        {
+          groupId: 'mod-tf-style',
+          groupName: 'Topping',
+          optionId: 'opt-tf-cheese',
+          optionLabel: 'With cheese',
+          priceDeltaPaise: 0,
+        },
+      ],
+      quantity: 1,
+      note: '',
+      unitTotalPaise: fries.pricePaise,
+    });
+  }
+  return initial;
+}
+
 export function useGuestOrderState() {
   const [session, setSessionState] = useState<GuestSession>(() => ({
-    nickname: 'Aarav',
+    nickname: 'Tejas',
     orderType: 'dine_in',
     tableId: MOCK_TABLES[0]?.id ?? null,
+    guestCountLabel: '2–4 Guests',
     billNumber: 12,
     sessionToken: createMockToken(),
+    isGroupOrder: false,
   }));
 
   const [hasConfirmedSession, setHasConfirmedSession] = useState(false);
-  const [cart, setCart] = useState<CartItem[]>([]);
+  const [cart, setCart] = useState<CartItem[]>(buildInitialMockCart);
   const [orders, setOrders] = useState<PlacedOrder[]>([]);
+  const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
+  const [instructionScope, setInstructionScope] = useState<InstructionScope>('item');
+  const [orderInstructions, setOrderInstructionsState] = useState('');
+  const [waiterCallCount, setWaiterCallCount] = useState(0);
 
   const setGuestSession = useCallback(
-    (input: { nickname: string; orderType: OrderType; tableId: string | null }) => {
+    (input: {
+      nickname: string;
+      orderType: OrderType;
+      tableId: string | null;
+      guestCountLabel?: string;
+    }) => {
       const cleanNickname = sanitizeText(input.nickname, MAX_NICKNAME_LENGTH) || 'Guest';
       setSessionState((prev) => ({
         ...prev,
         nickname: cleanNickname,
         orderType: input.orderType,
         tableId: input.orderType === 'dine_in' ? input.tableId : null,
+        guestCountLabel: input.guestCountLabel ?? prev.guestCountLabel,
       }));
       setHasConfirmedSession(true);
     },
     []
   );
+
+  const toggleGroupOrder = useCallback(() => {
+    setSessionState((prev) => ({
+      ...prev,
+      isGroupOrder: !prev.isGroupOrder,
+    }));
+  }, []);
+
+  const toggleFavorite = useCallback((itemId: string) => {
+    setFavoriteIds((prev) =>
+      prev.includes(itemId) ? prev.filter((id) => id !== itemId) : [...prev, itemId]
+    );
+  }, []);
+
+  const setOrderInstructions = useCallback((value: string) => {
+    setOrderInstructionsState(value.slice(0, MAX_NOTE_LENGTH));
+  }, []);
+
+  const callWaiter = useCallback(() => {
+    setWaiterCallCount((count) => count + 1);
+  }, []);
 
   const addToCart = useCallback(
     (
@@ -180,6 +285,7 @@ export function useGuestOrderState() {
   const placeOrder = useCallback(() => {
     if (cart.length === 0) return null;
 
+    const cleanOrderNote = sanitizeText(orderInstructions, MAX_NOTE_LENGTH);
     const lines: PlacedOrderLine[] = cart.map((entry, idx) => ({
       id: `line-${Date.now()}-${idx}`,
       menuItemId: entry.menuItem.id,
@@ -207,13 +313,15 @@ export function useGuestOrderState() {
       subtotalPaise,
       taxPaise,
       totalPaise,
+      orderNote: cleanOrderNote,
       placedAt: new Date().toISOString(),
     };
 
     setOrders((prev) => [...prev, newOrder]);
     setCart([]);
+    setOrderInstructionsState('');
     return newOrder;
-  }, [cart, orders]);
+  }, [cart, orderInstructions, orders]);
 
   const cancelOrder = useCallback((orderId: string) => {
     setOrders((prev) =>
@@ -273,6 +381,15 @@ export function useGuestOrderState() {
     activeTable,
     hasConfirmedSession,
     setGuestSession,
+    toggleGroupOrder,
+    favoriteIds,
+    toggleFavorite,
+    instructionScope,
+    setInstructionScope,
+    orderInstructions,
+    setOrderInstructions,
+    waiterCallCount,
+    callWaiter,
     cart,
     cartItemCount,
     cartSubtotalPaise,
