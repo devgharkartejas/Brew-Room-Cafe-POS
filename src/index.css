@@ -4,66 +4,63 @@
   --font-sans: "Inter", system-ui, sans-serif;
   --font-display: "Fraunces", Georgia, serif;
 
-  --color-primary: #861B23;
-  --color-primary-start: #A52B32;
-  --color-primary-end: #701018;
-  --color-primary-hover: #701018;
-  --color-primary-soft: #F5E2DD;
-  --color-primary-border: #DDB5AD;
+  --color-primary: #3F5219;
+  --color-primary-start: #4E6520;
+  --color-primary-end: #324212;
+  --color-primary-hover: #2E3D10;
+  --color-primary-soft: #EBF0E1;
+  --color-primary-border: #C5D1AF;
 
-  --color-espresso: #321D17;
-  --color-espresso-soft: #EEE3D7;
-  --color-matcha: #59643A;
-  --color-matcha-hover: #46502D;
-  --color-matcha-soft: #E9EDDF;
-  --color-champagne: #E8D6B9;
-  --color-amber-accent: #A35E19;
+  --color-header-dark: #222B14;
+  --color-espresso: #231A14;
+  --color-matcha: #3F5219;
+  --color-matcha-hover: #2E3D10;
+  --color-matcha-soft: #EBF0E1;
+  --color-amber-accent: #C88A2B;
 
-  --color-canvas: #F7F0E5;
-  --color-surface: #FFFBF4;
-  --color-surface-subtle: #F4EBDD;
-  --color-surface-muted: #EDE3D6;
-  --color-surface-dark: #291B16;
+  --color-canvas: #F7F3EA;
+  --color-surface: #FFFDF9;
+  --color-surface-subtle: #F1ECE1;
+  --color-surface-muted: #E6DFD1;
+  --color-surface-dark: #222B14;
 
-  --color-ink-primary: #2D1B17;
-  --color-ink-secondary: #5E4C42;
-  --color-ink-muted: #75665A;
+  --color-ink-primary: #231A14;
+  --color-ink-secondary: #5A5247;
+  --color-ink-muted: #847B6F;
   --color-ink-inverse: #FFFFFF;
 
-  --color-border-subtle: #E5D9C9;
-  --color-border-default: #CBBBA7;
-  --color-control-border: #94816F;
-  --color-focus: #861B23;
+  --color-border-subtle: #E6DFD1;
+  --color-border-default: #CFC6B4;
+  --color-control-border: #9E9483;
+  --color-focus: #3F5219;
 
-  --color-success: #20663B;
-  --color-success-soft: #EAF6EE;
-  --color-warning: #8A500D;
-  --color-warning-soft: #FFF1D9;
-  --color-preparing: #46502D;
-  --color-preparing-soft: #E9EDDF;
+  --color-success: #1E6B38;
+  --color-success-soft: #EAF5EC;
+  --color-warning: #945D0E;
+  --color-warning-soft: #FDF3DC;
+  --color-preparing: #3F5219;
+  --color-preparing-soft: #EBF0E1;
   --color-info: #245B9E;
   --color-info-soft: #EAF2FB;
-  --color-danger: #A51D27;
+  --color-danger: #A82020;
   --color-danger-soft: #FDECEC;
-  --color-occupied: #704522;
-  --color-occupied-soft: #F2E5D7;
+  --color-occupied: #6E4423;
+  --color-occupied-soft: #F3EAE0;
 
-  --radius-card: 16px;
-  --radius-panel: 20px;
+  --radius-card: 18px;
+  --radius-panel: 24px;
   --radius-control: 12px;
-  --shadow-card: 0 3px 12px rgb(50 29 23 / 0.06);
-  --shadow-drawer: -8px 0 32px rgb(50 29 23 / 0.12);
+  --shadow-card: 0 4px 16px rgb(35 26 20 / 0.06);
+  --shadow-drawer: -8px 0 32px rgb(35 26 20 / 0.12);
 }
 
 :root {
-  --color-scrim: rgba(41, 27, 22, 0.55);
+  --color-scrim: rgba(34, 43, 20, 0.55);
 }
 
 @layer base {
   body {
     @apply bg-canvas text-ink-primary font-sans antialiased;
-    background-image: radial-gradient(ellipse at 12% 0%, #fffaf0 0%, transparent 55%),
-                      radial-gradient(ellipse at 95% 75%, #eadbc5 0%, transparent 50%);
   }
   h1, h2 {
     @apply font-display text-espresso;
@@ -79,7 +76,7 @@
     @apply bg-surface border border-border-subtle rounded-card shadow-card;
   }
   .cafe-primary {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-control px-5 font-semibold text-white;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 font-semibold text-white;
     background: linear-gradient(180deg, var(--color-primary-start), var(--color-primary-end));
     transition: background-color 180ms, transform 180ms;
   }
